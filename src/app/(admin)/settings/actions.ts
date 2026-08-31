@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { updateSettings } from "@/lib/settings";
+import { disconnect as disconnectGoogle } from "@/lib/google-calendar";
 
 export async function saveSettingsAction(formData: FormData) {
   await updateSettings({
@@ -11,5 +12,10 @@ export async function saveSettingsAction(formData: FormData) {
     minNoticeMinutes: Number(formData.get("minNoticeMinutes") || 60),
     maxAdvanceDays: Number(formData.get("maxAdvanceDays") || 60),
   });
+  revalidatePath("/settings");
+}
+
+export async function disconnectGoogleAction() {
+  await disconnectGoogle();
   revalidatePath("/settings");
 }

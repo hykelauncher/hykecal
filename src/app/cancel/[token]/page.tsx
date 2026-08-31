@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { bookings } from "@/db/schema";
 import { getSettings } from "@/lib/settings";
+import { Card, Button } from "@/components/ui";
 import { cancelByTokenAction } from "./actions";
 
 /**
@@ -23,20 +24,22 @@ export default async function CancelPage({
 
   if (!booking) {
     return (
-      <main className="mx-auto max-w-lg p-6 text-center">
-        <h1 className="text-xl font-semibold">Not found</h1>
-        <p className="mt-2 text-sm text-muted">
-          That cancellation link isn&apos;t valid.
-        </p>
+      <main data-force-light className="flex min-h-screen items-center justify-center p-6">
+        <Card className="w-full max-w-sm text-center">
+          <h1 className="font-display text-xl font-bold">Not found</h1>
+          <p className="mt-2 text-sm text-muted">That cancellation link isn&apos;t valid.</p>
+        </Card>
       </main>
     );
   }
 
   if (booking.status === "cancelled") {
     return (
-      <main className="mx-auto max-w-lg p-6 text-center">
-        <h1 className="text-xl font-semibold">Already cancelled</h1>
-        <p className="mt-2 text-sm text-muted">This booking is no longer active.</p>
+      <main data-force-light className="flex min-h-screen items-center justify-center p-6">
+        <Card className="w-full max-w-sm text-center">
+          <h1 className="font-display text-xl font-bold">Already cancelled</h1>
+          <p className="mt-2 text-sm text-muted">This booking is no longer active.</p>
+        </Card>
       </main>
     );
   }
@@ -58,19 +61,18 @@ export default async function CancelPage({
   }
 
   return (
-    <main className="mx-auto max-w-lg p-6 text-center">
-      <h1 className="text-xl font-semibold">Cancel this booking?</h1>
-      <p className="mt-2 text-sm">
-        {booking.eventType.name} — {when}
-      </p>
-      <form action={confirmCancel} className="mt-6">
-        <button
-          type="submit"
-          className="rounded-full bg-red-600 px-4 py-2 text-sm font-medium text-white"
-        >
-          Cancel this booking
-        </button>
-      </form>
+    <main data-force-light className="flex min-h-screen items-center justify-center p-6">
+      <Card className="w-full max-w-sm text-center">
+        <h1 className="font-display text-xl font-bold">Cancel this booking?</h1>
+        <p className="mt-2 text-sm text-muted">
+          {booking.eventType.name} — {when}
+        </p>
+        <form action={confirmCancel} className="mt-6">
+          <Button type="submit" variant="danger" className="w-full">
+            Cancel this booking
+          </Button>
+        </form>
+      </Card>
     </main>
   );
 }

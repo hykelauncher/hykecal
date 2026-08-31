@@ -1,14 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isOwnerSession } from "@/lib/auth";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/event-types", label: "Event types" },
-  { href: "/availability", label: "Availability" },
-  { href: "/bookings", label: "Bookings" },
-  { href: "/settings", label: "Settings" },
-];
+import { AdminSidebar } from "./admin-sidebar";
 
 /**
  * Gates every route under this group behind the owner's session cookie.
@@ -26,15 +18,9 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen">
-      <nav className="flex gap-4 border-b border-line px-6 py-3 text-sm">
-        {NAV.map((item) => (
-          <Link key={item.href} href={item.href} className="text-muted hover:text-foreground">
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      {children}
+    <div className="flex min-h-screen">
+      <AdminSidebar />
+      <main className="flex-1 overflow-y-auto">{children}</main>
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { listEventTypes } from "@/lib/event-types";
+import { Card, Badge, Button, Input, Textarea, Label } from "@/components/ui";
+import { IconCalendarClock, IconTrash, IconLink } from "@/components/icons";
 import {
   createEventTypeAction,
   deleteEventTypeAction,
@@ -9,114 +11,87 @@ export default async function EventTypesPage() {
   const eventTypes = await listEventTypes({ activeOnly: false });
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-xl font-semibold">Event types</h1>
+    <div className="mx-auto max-w-3xl p-8">
+      <h1 className="font-display text-2xl font-bold">Event types</h1>
+      <p className="mt-1 text-muted">The kinds of meetings people can book with you.</p>
 
       <div className="mt-6 flex flex-col gap-3">
         {eventTypes.map((e) => (
-          <div
-            key={e.id}
-            className="flex items-center justify-between gap-4 rounded-xl border border-line p-4"
-          >
-            <div>
-              <p className="font-medium">
-                {e.name}{" "}
-                <span className="text-sm text-muted">/book/{e.slug}</span>
-              </p>
-              <p className="text-sm text-muted">
-                {e.durationMinutes} min
-                {e.bufferBeforeMinutes || e.bufferAfterMinutes
-                  ? ` · buffer ${e.bufferBeforeMinutes}/${e.bufferAfterMinutes} min`
-                  : ""}
-                {!e.active ? " · inactive" : ""}
-              </p>
+          <Card key={e.id} className="flex items-center justify-between gap-4 !p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+                <IconCalendarClock className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="font-semibold">{e.name}</p>
+                  {!e.active ? <Badge tone="muted">Inactive</Badge> : null}
+                </div>
+                <p className="flex items-center gap-1 text-sm text-muted">
+                  <IconLink className="h-3.5 w-3.5" />
+                  /book/{e.slug} · {e.durationMinutes} min
+                  {e.bufferBeforeMinutes || e.bufferAfterMinutes
+                    ? ` · buffer ${e.bufferBeforeMinutes}/${e.bufferAfterMinutes}m`
+                    : ""}
+                </p>
+              </div>
             </div>
             <div className="flex shrink-0 gap-2">
               <form action={toggleEventTypeActiveAction}>
                 <input type="hidden" name="id" value={e.id} />
                 <input type="hidden" name="active" value={String(e.active)} />
-                <button className="rounded-full border border-line px-3 py-1 text-sm">
+                <Button variant="secondary" size="sm" type="submit">
                   {e.active ? "Deactivate" : "Activate"}
-                </button>
+                </Button>
               </form>
               <form action={deleteEventTypeAction}>
                 <input type="hidden" name="id" value={e.id} />
-                <button className="rounded-full border border-line px-3 py-1 text-sm text-red-500">
-                  Delete
-                </button>
+                <Button variant="danger" size="sm" type="submit" aria-label="Delete">
+                  <IconTrash className="h-4 w-4" />
+                </Button>
               </form>
             </div>
-          </div>
+          </Card>
         ))}
         {eventTypes.length === 0 ? (
-          <p className="text-sm text-muted">No event types yet.</p>
+          <Card className="text-center text-sm text-muted">No event types yet.</Card>
         ) : null}
       </div>
 
-      <form
-        action={createEventTypeAction}
-        className="mt-8 flex flex-col gap-3 rounded-xl border border-line p-4"
-      >
-        <h2 className="font-medium">New event type</h2>
-        <input
-          name="name"
-          placeholder="Name (e.g. 15 min call)"
-          required
-          className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm"
-        />
-        <input
-          name="slug"
-          placeholder="Slug (e.g. 15-min-call)"
-          required
-          pattern="[a-z0-9-]+"
-          className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm"
-        />
-        <textarea
-          name="description"
-          placeholder="Description (optional)"
-          rows={2}
-          className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm"
-        />
-        <div className="grid grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Duration (min)
-            <input
-              name="durationMinutes"
-              type="number"
-              min={1}
-              required
-              defaultValue={30}
-              className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Buffer before (min)
-            <input
-              name="bufferBeforeMinutes"
-              type="number"
-              min={0}
-              defaultValue={0}
-              className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Buffer after (min)
-            <input
-              name="bufferAfterMinutes"
-              type="number"
-              min={0}
-              defaultValue={0}
-              className="rounded-lg border border-line bg-transparent px-3 py-2 text-sm text-foreground"
-            />
-          </label>
-        </div>
-        <button
-          type="submit"
-          className="mt-2 self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-white"
-        >
-          Create
-        </button>
-      </form>
-    </main>
+      <Card className="mt-8">
+        <h2 className="font-display text-lg font-bold">New event type</h2>
+        <form action={createEventTypeAction} className="mt-4 flex flex-col gap-4">
+          <div>
+            <Label htmlFor="name">Name</Label>
+            <Input id="name" name="name" placeholder="15 min call" required />
+          </div>
+          <div>
+            <Label htmlFor="slug">Slug</Label>
+            <Input id="slug" name="slug" placeholder="15-min-call" required pattern="[a-z0-9-]+" />
+          </div>
+          <div>
+            <Label htmlFor="description">Description (optional)</Label>
+            <Textarea id="description" name="description" rows={2} />
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label htmlFor="durationMinutes">Duration (min)</Label>
+              <Input id="durationMinutes" name="durationMinutes" type="number" min={1} required defaultValue={30} />
+            </div>
+            <div>
+              <Label htmlFor="bufferBeforeMinutes">Buffer before</Label>
+              <Input id="bufferBeforeMinutes" name="bufferBeforeMinutes" type="number" min={0} defaultValue={0} />
+            </div>
+            <div>
+              <Label htmlFor="bufferAfterMinutes">Buffer after</Label>
+              <Input id="bufferAfterMinutes" name="bufferAfterMinutes" type="number" min={0} defaultValue={0} />
+            </div>
+          </div>
+          <Button type="submit" className="self-start">
+            Create event type
+          </Button>
+        </form>
+      </Card>
+    </div>
   );
 }

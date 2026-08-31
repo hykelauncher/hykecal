@@ -1,33 +1,121 @@
 @import "tailwindcss";
 
+/*
+ * Bold & friendly, Calendly-adjacent: warm off-white surfaces, one vivid
+ * indigo brand color doing the heavy lifting, a coral accent kept for
+ * highlights/success rather than primary actions (two loud colors fighting
+ * for attention reads as noisy, not bold). Public-facing pages
+ * (book/[slug], login) intentionally ignore the visitor's OS dark-mode
+ * preference — a booking page changing its whole look because of the
+ * visitor's system settings undercuts the brand, the same reasoning
+ * Calendly's own booking pages follow.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --accent: #2563eb;
+  --background: #faf9fd;
+  --surface: #ffffff;
+  --surface-muted: #f2f0fa;
+  --foreground: #16132b;
+  --muted: #6b6680;
+  --border: #e7e3f3;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0fd;
+  --accent-2: #ff6b4a;
+  --accent-2-soft: #fff0ec;
+  --success: #16a34a;
+
+  --radius-card: 1.25rem;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 2px rgba(22, 19, 43, 0.04), 0 8px 24px -8px rgba(22, 19, 43, 0.08);
+  --shadow-lifted: 0 4px 8px rgba(22, 19, 43, 0.04), 0 16px 40px -12px rgba(79, 70, 229, 0.18);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b0d12;
-    --foreground: #f1f5f9;
-    --muted: #94a3b8;
-    --border: rgba(255, 255, 255, 0.12);
-    --accent: #60a5fa;
+    --background: #100e1c;
+    --surface: #17142a;
+    --surface-muted: #1d1a33;
+    --foreground: #f3f1fb;
+    --muted: #9c96b8;
+    --border: rgba(255, 255, 255, 0.09);
+    --accent: #7c72f0;
+    --accent-hover: #8f86f5;
+    --accent-soft: rgba(124, 114, 240, 0.14);
+    --accent-2: #ff8266;
+    --accent-2-soft: rgba(255, 130, 102, 0.14);
+    --success: #4ade80;
+
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+    --shadow-lifted: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -16px rgba(0, 0, 0, 0.65);
   }
+}
+
+/*
+ * Public-facing pages opt out of the OS dark-mode swap above by wrapping
+ * their content in an element with `data-force-light` — this can't be a
+ * ":root:not(...)" exclusion on the media-query block above, since the
+ * attribute never sits on <html> itself in a nested page/layout. Instead
+ * it re-declares the light values unconditionally on that subtree; being a
+ * more specific inherited-property source than the `:root` dark values, it
+ * wins for every descendant regardless of the visitor's OS setting.
+ */
+[data-force-light] {
+  --background: #faf9fd;
+  --surface: #ffffff;
+  --surface-muted: #f2f0fa;
+  --foreground: #16132b;
+  --muted: #6b6680;
+  --border: #e7e3f3;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0fd;
+  --accent-2: #ff6b4a;
+  --accent-2-soft: #fff0ec;
+  --success: #16a34a;
+  --shadow-card: 0 1px 2px rgba(22, 19, 43, 0.04), 0 8px 24px -8px rgba(22, 19, 43, 0.08);
+  --shadow-lifted: 0 4px 8px rgba(22, 19, 43, 0.04), 0 16px 40px -12px rgba(79, 70, 229, 0.18);
+  /*
+   * Redeclaring the variables above is not enough on its own: `body {
+   * color: var(--foreground) }` resolves to a concrete color value using
+   * *body's* --foreground (always the dark-mode one, since body sits
+   * outside this subtree), and plain CSS inheritance passes that already-
+   * resolved value down — it does not re-evaluate var(--foreground) at
+   * each descendant. Re-asserting `color`/`background` here, where the
+   * light variables are actually in scope, is what makes the override
+   * reach text color, not just the variables themselves.
+   */
+  color: var(--foreground);
+  background: var(--background);
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-line: var(--border);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
+  --color-accent-2-soft: var(--accent-2-soft);
+  --color-success: var(--success);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+
+  --radius-card: var(--radius-card);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-lifted: var(--shadow-lifted);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
 }

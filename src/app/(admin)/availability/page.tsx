@@ -1,146 +1,85 @@
 import { listOverrides, listWeeklyRules } from "@/lib/availability-admin";
-import {
-  createOverrideAction,
-  deleteOverrideAction,
-  saveWeeklyRulesAction,
-} from "./actions";
-
-const DAYS = [
-  { key: "sun", label: "Sunday", dayOfWeek: 0 },
-  { key: "mon", label: "Monday", dayOfWeek: 1 },
-  { key: "tue", label: "Tuesday", dayOfWeek: 2 },
-  { key: "wed", label: "Wednesday", dayOfWeek: 3 },
-  { key: "thu", label: "Thursday", dayOfWeek: 4 },
-  { key: "fri", label: "Friday", dayOfWeek: 5 },
-  { key: "sat", label: "Saturday", dayOfWeek: 6 },
-];
+import { Card, Button, Input, Label } from "@/components/ui";
+import { IconTrash } from "@/components/icons";
+import { WeeklyHoursForm } from "./weekly-hours-form";
+import { createOverrideAction, deleteOverrideAction } from "./actions";
 
 function toHHMM(minutes: number): string {
-  const h = Math.floor(minutes / 60)
-    .toString()
-    .padStart(2, "0");
+  const h = Math.floor(minutes / 60).toString().padStart(2, "0");
   const m = (minutes % 60).toString().padStart(2, "0");
   return `${h}:${m}`;
 }
 
 export default async function AvailabilityPage() {
   const [weekly, overrides] = await Promise.all([listWeeklyRules(), listOverrides()]);
-  const byDay = new Map(weekly.map((r) => [r.dayOfWeek, r]));
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-xl font-semibold">Availability</h1>
+    <div className="mx-auto max-w-3xl p-8">
+      <h1 className="font-display text-2xl font-bold">Availability</h1>
+      <p className="mt-1 text-muted">When people can actually book you.</p>
 
-      <form
-        action={saveWeeklyRulesAction}
-        className="mt-6 flex flex-col gap-2 rounded-xl border border-line p-4"
-      >
-        <h2 className="font-medium">Weekly hours</h2>
-        {DAYS.map((day) => {
-          const rule = byDay.get(day.dayOfWeek);
-          return (
-            <div key={day.key} className="flex items-center gap-3">
-              <label className="flex w-32 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name={`${day.key}_enabled`}
-                  defaultChecked={Boolean(rule)}
-                />
-                {day.label}
-              </label>
-              <input
-                type="time"
-                name={`${day.key}_start`}
-                defaultValue={rule ? toHHMM(rule.startMinute) : "09:00"}
-                className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm"
-              />
-              <span className="text-muted">to</span>
-              <input
-                type="time"
-                name={`${day.key}_end`}
-                defaultValue={rule ? toHHMM(rule.endMinute) : "17:00"}
-                className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm"
-              />
-            </div>
-          );
-        })}
-        <button
-          type="submit"
-          className="mt-2 self-start rounded-full bg-accent px-4 py-2 text-sm font-medium text-white"
-        >
-          Save weekly hours
-        </button>
-      </form>
+      <Card className="mt-6">
+        <h2 className="font-display text-lg font-bold">Weekly hours</h2>
+        <div className="mt-4">
+          <WeeklyHoursForm initial={weekly} />
+        </div>
+      </Card>
 
-      <div className="mt-8 rounded-xl border border-line p-4">
-        <h2 className="font-medium">Date overrides</h2>
-        <div className="mt-3 flex flex-col gap-2">
+      <Card className="mt-6">
+        <h2 className="font-display text-lg font-bold">Date overrides</h2>
+        <p className="mt-1 text-sm text-muted">
+          Holidays, or a day with hours different from usual — these replace, not add to,
+          that day&apos;s weekly hours.
+        </p>
+
+        <div className="mt-4 flex flex-col gap-2">
           {overrides.map((o) => (
-            <div key={o.id} className="flex items-center justify-between text-sm">
+            <div
+              key={o.id}
+              className="flex items-center justify-between rounded-xl bg-surface-muted px-4 py-2.5 text-sm"
+            >
               <span>
-                {o.date} —{" "}
-                {o.isClosed
-                  ? "closed"
-                  : `${toHHMM(o.startMinute!)}–${toHHMM(o.endMinute!)}`}
+                <strong className="font-semibold">{o.date}</strong> —{" "}
+                {o.isClosed ? "closed" : `${toHHMM(o.startMinute!)}–${toHHMM(o.endMinute!)}`}
                 {o.note ? ` (${o.note})` : ""}
               </span>
               <form action={deleteOverrideAction}>
                 <input type="hidden" name="id" value={o.id} />
-                <button className="text-red-500">Remove</button>
+                <button type="submit" className="text-accent-2" aria-label="Remove">
+                  <IconTrash className="h-4 w-4" />
+                </button>
               </form>
             </div>
           ))}
-          {overrides.length === 0 ? (
-            <p className="text-sm text-muted">No overrides yet.</p>
-          ) : null}
+          {overrides.length === 0 ? <p className="text-sm text-muted">No overrides yet.</p> : null}
         </div>
 
         <form
           action={createOverrideAction}
-          className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4"
+          className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
         >
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Date
-            <input
-              type="date"
-              name="date"
-              required
-              className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm text-foreground"
-            />
-          </label>
-          <label className="flex items-center gap-1 text-xs text-muted">
-            <input type="checkbox" name="isClosed" />
+          <div>
+            <Label htmlFor="date">Date</Label>
+            <Input id="date" type="date" name="date" required className="w-40" />
+          </div>
+          <label className="mb-2.5 flex items-center gap-2 text-sm font-medium">
+            <input type="checkbox" name="isClosed" className="h-4 w-4 accent-accent" />
             Closed all day
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            Start
-            <input
-              type="time"
-              name="startMinute"
-              className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm text-foreground"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted">
-            End
-            <input
-              type="time"
-              name="endMinute"
-              className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm text-foreground"
-            />
-          </label>
-          <input
-            name="note"
-            placeholder="Note (optional)"
-            className="rounded-lg border border-line bg-transparent px-2 py-1 text-sm"
-          />
-          <button
-            type="submit"
-            className="rounded-full border border-line px-3 py-1.5 text-sm"
-          >
+          <div>
+            <Label htmlFor="startMinute">Start</Label>
+            <Input id="startMinute" type="time" name="startMinute" className="w-32" />
+          </div>
+          <div>
+            <Label htmlFor="endMinute">End</Label>
+            <Input id="endMinute" type="time" name="endMinute" className="w-32" />
+          </div>
+          <Input name="note" placeholder="Note (optional)" className="w-40" />
+          <Button type="submit" variant="secondary">
             Add
-          </button>
+          </Button>
         </form>
-      </div>
-    </main>
+      </Card>
+    </div>
   );
 }

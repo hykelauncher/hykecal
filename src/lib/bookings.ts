@@ -12,6 +12,7 @@ import {
   sendBookingConfirmationToInvitee,
   sendBookingNotificationToOwner,
 } from "@/lib/booking-emails";
+import { createEvent, deleteEvent, queryFreeBusy } from "@/lib/google-calendar";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -46,10 +47,19 @@ async function loadBusyRanges(params: {
       ),
     );
 
-  return rows.map((r) => ({
+  const hykecalBusy = rows.map((r) => ({
     start: new Date(r.startAt.getTime() - r.bufferBeforeMinutes * 60_000),
     end: new Date(r.endAt.getTime() + r.bufferAfterMinutes * 60_000),
   }));
+
+  // Google Calendar's own busy times, unbuffered — a meeting already on the
+  // owner's real calendar blocks exactly its own span, since it was never
+  // created through an event type with buffer settings to apply. Degrades
+  // to [] (not connected, or the query failed) rather than throwing, same
+  // as every other Google Calendar call in this project.
+  const googleBusy = await queryFreeBusy(params.rangeStart, params.rangeEnd);
+
+  return [...hykecalBusy, ...googleBusy];
 }
 
 export type CreateBookingInput = {
@@ -142,6 +152,17 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
         settings.timezone,
         settings.ownerEmail,
       );
+
+      const googleEventId = await createEvent({
+        summary: `${eventType.name} with ${booking.inviteeName}`,
+        description: booking.notes ?? undefined,
+        start: booking.startAt,
+        end: booking.endAt,
+        attendeeEmail: booking.inviteeEmail,
+      });
+      if (googleEventId) {
+        await db.update(bookings).set({ googleEventId }).where(eq(bookings.id, booking.id));
+      }
     });
 
     return { ok: true, booking };
@@ -177,6 +198,7 @@ export async function cancelBooking(params: {
   after(async () => {
     const settings = await getSettings();
     await sendBookingCancelledEmails(booking, booking.eventType, settings.timezone, settings.ownerEmail);
+    if (booking.googleEventId) await deleteEvent(booking.googleEventId);
   });
 
   return "ok";

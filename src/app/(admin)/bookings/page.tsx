@@ -1,5 +1,6 @@
 import { getDb } from "@/db";
 import { getSettings } from "@/lib/settings";
+import { Card, Badge, Button } from "@/components/ui";
 import { cancelBookingAction } from "./actions";
 
 export default async function BookingsPage() {
@@ -13,21 +14,18 @@ export default async function BookingsPage() {
   ]);
 
   return (
-    <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-xl font-semibold">Bookings</h1>
+    <div className="mx-auto max-w-3xl p-8">
+      <h1 className="font-display text-2xl font-bold">Bookings</h1>
+      <p className="mt-1 text-muted">Everyone who&apos;s booked time with you.</p>
+
       <div className="mt-6 flex flex-col gap-3">
         {rows.map((b) => (
-          <div
-            key={b.id}
-            className="flex items-center justify-between gap-4 rounded-xl border border-line p-4"
-          >
+          <Card key={b.id} className="flex items-center justify-between gap-4 !p-4">
             <div>
-              <p className="font-medium">
-                {b.eventType.name}{" "}
-                {b.status === "cancelled" ? (
-                  <span className="text-sm text-muted">(cancelled)</span>
-                ) : null}
-              </p>
+              <div className="flex items-center gap-2">
+                <p className="font-semibold">{b.eventType.name}</p>
+                {b.status === "cancelled" ? <Badge tone="muted">Cancelled</Badge> : <Badge tone="accent">Confirmed</Badge>}
+              </div>
               <p className="text-sm text-muted">
                 {b.startAt.toLocaleString("en-US", {
                   timeZone: settings.timezone,
@@ -44,15 +42,15 @@ export default async function BookingsPage() {
             {b.status !== "cancelled" ? (
               <form action={cancelBookingAction}>
                 <input type="hidden" name="id" value={b.id} />
-                <button className="shrink-0 rounded-full border border-line px-3 py-1 text-sm text-red-500">
+                <Button variant="danger" size="sm" type="submit">
                   Cancel
-                </button>
+                </Button>
               </form>
             ) : null}
-          </div>
+          </Card>
         ))}
-        {rows.length === 0 ? <p className="text-sm text-muted">No bookings yet.</p> : null}
+        {rows.length === 0 ? <Card className="text-center text-sm text-muted">No bookings yet.</Card> : null}
       </div>
-    </main>
+    </div>
   );
 }

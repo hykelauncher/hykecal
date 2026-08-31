@@ -111,6 +111,11 @@ export const bookings = pgTable(
     status: text("status").notNull().default("confirmed"), // "confirmed" | "cancelled"
     cancelToken: text("cancel_token").notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    // Set after a successful Google Calendar event.insert, so cancellation
+    // can delete the same event. Null when Google Calendar isn't connected,
+    // or the sync attempt failed — a sync hiccup never blocks the booking
+    // itself (see src/lib/google-calendar.ts).
+    googleEventId: text("google_event_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -138,6 +143,14 @@ export const settings = pgTable("settings", {
   minNoticeMinutes: integer("min_notice_minutes").notNull().default(60),
   // Can't book further out than this many days.
   maxAdvanceDays: integer("max_advance_days").notNull().default(60),
+  // Google Calendar two-way sync. `googleRefreshToken` presence is what
+  // "connected" means — it's the one that doesn't expire on its own.
+  // `googleAccessToken`/`googleTokenExpiresAt` are refreshed on demand by
+  // `getValidAccessToken()` (src/lib/google-calendar.ts) rather than at a
+  // fixed interval, since Google exposes no push-expiry notification.
+  googleAccessToken: text("google_access_token"),
+  googleRefreshToken: text("google_refresh_token"),
+  googleTokenExpiresAt: timestamp("google_token_expires_at", { withTimezone: true }),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

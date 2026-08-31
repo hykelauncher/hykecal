@@ -72,10 +72,42 @@ require a change on this side.
 | Framework | Next.js 16 (App Router) |
 | Database | Neon Postgres + Drizzle ORM |
 | Email | Resend |
+| Calendar sync | Google Calendar API (plain `fetch`, no SDK — see below) |
 | Timezones | `date-fns-tz` |
+| Fonts | Plus Jakarta Sans (display) + Inter (body), via `next/font/google` |
 | Styling | Tailwind CSS v4 |
 | Tests | Vitest (slot computation only — see below) |
 | Hosting | Vercel |
+
+## Design system
+
+Bold-and-friendly, not the utilitarian dark dashboard the first version
+shipped with: a single vivid indigo accent (`--accent`), warm off-white
+surfaces, generous corner radii, and soft colored-tinted shadows instead of
+flat borders as the primary depth cue — see the token block at the top of
+`src/app/globals.css`.
+
+A small shared kit at `src/components/ui/` (`Button`, `Card`, `Input`,
+`Select`, `Toggle`, `Badge`) is what every page pulls from, so the look stays
+consistent rather than each page hand-rolling its own Tailwind strings —
+`buttonClass()` is exported alongside `<Button>` so a `<Link>` or `<a>` (e.g.
+the Google Calendar connect button, which has to be a real link to trigger a
+redirect, not a form submit) can carry the exact same style.
+
+**The public booking page and the login page stay light-mode regardless of
+the visitor's OS setting** (`data-force-light` on their wrapping element) —
+a booking page changing its whole look because of the visitor's system
+dark-mode preference undercuts the brand, the same reasoning real schedulers'
+own booking pages follow. The admin dashboard *does* follow OS preference.
+One non-obvious detail if you touch this: redeclaring the CSS custom
+properties on `[data-force-light]` isn't enough by itself — `body { color:
+var(--foreground) }` resolves to a concrete color using *body's*
+`--foreground` (always the dark-mode value, since `<body>` sits outside any
+`data-force-light` subtree), and plain CSS inheritance passes that already-
+resolved value down rather than re-evaluating `var(--foreground)` per
+descendant. `[data-force-light]` has to re-assert `color`/`background`
+itself, not just the variables — see the comment in `globals.css` where this
+is caught.
 
 ## Why single-owner
 
@@ -160,6 +192,49 @@ against bookings of the same event type — see `loadBusyRanges()` in
 type for buffer minutes rather than assuming the new booking's buffers apply
 everywhere.
 
+## Google Calendar sync
+
+Two-way, via `src/lib/google-calendar.ts` — plain `fetch` against Google's
+REST endpoints, no `googleapis` SDK dependency, matching this project's
+existing lean-dependency style. Every endpoint, scope, and field used was
+verified directly against Google's current documentation rather than
+assumed (cited in the module's own comments), since OAuth/API specifics are
+exactly the kind of thing that drifts from a model's training data.
+
+- **Scopes**: `calendar.freebusy` + `calendar.events` — deliberately not the
+  full `calendar` scope, which also grants calendar management/ACLs this
+  project never needs.
+- **Inbound**: `loadBusyRanges()` (`src/lib/bookings.ts`) merges Google's
+  free/busy for the requested range into the same list HykeCal's own
+  bookings already feed into `computeAvailableSlots` — a meeting already on
+  the owner's real calendar blocks a HykeCal slot, unbuffered (it was never
+  created through an event type with buffer settings to apply).
+- **Outbound**: `createBooking()` creates a matching Google Calendar event
+  after the HykeCal booking succeeds (non-blocking, the same `after()`
+  pattern used for confirmation emails), storing the returned event id as
+  `bookings.googleEventId`. `cancelBooking()` deletes that event the same
+  way. Both fail silently (logged, not thrown) — a calendar-sync hiccup must
+  never block or reverse an already-confirmed booking.
+- **Token refresh**: `getValidAccessToken()` is the single place every sync
+  call gets a token from — refreshes and persists a new access token when
+  the stored one is expired (Google exposes no push-expiry notification, so
+  expiry is tracked as `issued_at + expires_in`), and clears the stored
+  tokens entirely on an `invalid_grant` response so the settings page falls
+  back to "Connect" instead of an integration that looks connected but
+  silently does nothing.
+- **Known constraint**: while the Google Cloud OAuth consent screen sits in
+  "Testing" publishing status, refresh tokens auto-expire after **7 days**
+  regardless of normal `expires_in` math, and every connecting user sees an
+  "unverified app" warning screen. Fine for the owner's own use; scaling
+  this to other HykeCal owners would need a sensitive-scope verification
+  submission to Google first (~3-5 business days per Google's own docs).
+
+Setup: enable the Google Calendar API in Google Cloud Console, create an
+OAuth client (Web application type) under Credentials, register
+`<your-app-url>/api/auth/google/callback` as the redirect URI, and set
+`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`. Without them, the settings page
+shows "Not set up" rather than a broken connect button.
+
 ## Data model
 
 `src/db/schema.ts` — five tables, no multi-tenant concept (see "Why
@@ -176,10 +251,15 @@ single-owner" above):
   that date's weekly rules.
 - **`bookings`** — `eventTypeId`, invitee name/email/notes, `startAt`/`endAt`,
   `status` (`confirmed`/`cancelled`), `cancelToken` (the proof a visitor
-  needs to cancel without an account). See "Double-booking is a database
-  guarantee" above for the exclusion constraint that lives outside this file.
+  needs to cancel without an account), `googleEventId` (nullable — set once
+  a matching Google Calendar event exists). See "Double-booking is a
+  database guarantee" above for the exclusion constraint that lives outside
+  this file.
 - **`settings`** — a singleton row (`id` always `1`): owner name/email,
-  `timezone`, `minNoticeMinutes`, `maxAdvanceDays`.
+  `timezone`, `minNoticeMinutes`, `maxAdvanceDays`, plus the Google OAuth
+  token fields (`googleAccessToken`/`googleRefreshToken`/
+  `googleTokenExpiresAt` — presence of the refresh token is what
+  "connected" means).
 
 ## Directory structure
 
@@ -223,9 +303,13 @@ sql/
   been sent.
 - `ADMIN_PASSWORD`, `SESSION_SECRET`, `HYKECAL_API_KEY` — see Auth above. All
   three fail closed when unset.
-- `NEXT_PUBLIC_APP_URL` — the canonical URL used in cancellation links.
-  Falls back to `VERCEL_PROJECT_PRODUCTION_URL` automatically, so a fresh
-  Vercel deploy never mails out a dead `localhost` link.
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — see Google Calendar sync
+  above. Without them, the settings page shows "Not set up" rather than a
+  broken connect flow.
+- `NEXT_PUBLIC_APP_URL` — the canonical URL used in cancellation links and
+  the Google OAuth redirect URI. Falls back to `VERCEL_PROJECT_PRODUCTION_URL`
+  automatically, so a fresh Vercel deploy never mails out a dead `localhost`
+  link.
 
 ```bash
 npm run dev            # local dev server
@@ -250,6 +334,8 @@ vercel env add ADMIN_PASSWORD
 vercel env add SESSION_SECRET          # e.g. `openssl rand -hex 32`
 vercel env add HYKECAL_API_KEY         # e.g. `openssl rand -hex 32`
 vercel env add EMAIL_FROM              # once a domain is verified in Resend
+vercel env add GOOGLE_CLIENT_ID        # from a Google Cloud OAuth client
+vercel env add GOOGLE_CLIENT_SECRET    # register <app-url>/api/auth/google/callback as its redirect URI
 vercel deploy --prod
 ```
 
