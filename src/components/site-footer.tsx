@@ -2,9 +2,12 @@ import Link from "next/link";
 import { IconGitHub } from "@/components/icons";
 
 const LINKS = [
-  { href: "/docs", label: "Docs" },
-  { href: "/developers", label: "Developers" },
-  { href: "/integrations", label: "Integrations" },
+  { href: "/solutions", label: "Solutions" },
+  { href: "/enterprise", label: "Enterprise" },
+  { href: "/ai", label: "AI" },
+  { href: "/developers", label: "Developer" },
+  { href: "/resources", label: "Resources" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/login", label: "Sign in" },
 ];
 
@@ -16,7 +19,7 @@ export function SiteFooter() {
           <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-accent text-xs font-bold text-white">
             H
           </div>
-          HykeCal — MIT licensed, self-hosted.
+          HykeCal — open source, self-hosted today.
         </div>
         <nav className="flex flex-wrap items-center gap-5 text-sm font-medium text-muted">
           {LINKS.map((l) => (

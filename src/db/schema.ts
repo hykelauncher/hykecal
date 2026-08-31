@@ -156,6 +156,25 @@ export const settings = pgTable("settings", {
     .defaultNow(),
 });
 
+/**
+ * One row per public-API attempt (booking creation or a slot lookup),
+ * keyed by caller IP — the source of truth for per-IP rate limiting (see
+ * `src/lib/rate-limit.ts`). Logged regardless of outcome, since a spammer
+ * sending malformed requests shouldn't dodge the count by never producing
+ * a real booking. Rows older than the longest limiter window are deleted
+ * opportunistically after each check, so this never needs its own cron.
+ */
+export const apiRequestLog = pgTable(
+  "api_request_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ip: text("ip").notNull(),
+    kind: text("kind").notNull(), // "booking" | "slots"
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("api_request_log_kind_ip_time_idx").on(table.kind, table.ip, table.createdAt)],
+);
+
 export const eventTypesRelations = relations(eventTypes, ({ many }) => ({
   bookings: many(bookings),
 }));

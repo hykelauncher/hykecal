@@ -1,9 +1,12 @@
 import { createBooking } from "@/lib/bookings";
 import { corsJson, corsPreflight } from "@/lib/cors";
-import { hourlyBookingCountExceeded } from "@/lib/rate-limit";
+import { getClientIp, hourlyBookingCountExceeded, ipBookingCountExceeded } from "@/lib/rate-limit";
 import { getAppUrl } from "@/lib/app-url";
 
 export async function POST(request: Request) {
+  if (await ipBookingCountExceeded(getClientIp(request))) {
+    return corsJson({ error: "Too many bookings right now. Try again later." }, { status: 429 });
+  }
   if (await hourlyBookingCountExceeded()) {
     return corsJson({ error: "Too many bookings right now. Try again later." }, { status: 429 });
   }

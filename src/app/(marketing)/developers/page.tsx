@@ -46,7 +46,11 @@ export default function DevelopersPage() {
       </div>
 
       <h2 className="mt-12 font-display text-xl font-bold">Public endpoints</h2>
-      <p className="mt-2 text-sm text-muted">No auth. Safe to call from browser code.</p>
+      <p className="mt-2 text-sm text-muted">
+        No auth. Safe to call from browser code. Rate-limited per IP — booking creation: 5/hour,
+        slot lookups: 60 per 10 minutes. A <code>429</code> means back off, not that something&apos;s
+        broken.
+      </p>
       <EndpointTable rows={PUBLIC_ENDPOINTS} />
 
       <h2 className="mt-10 font-display text-xl font-bold">Owner-authenticated endpoints</h2>

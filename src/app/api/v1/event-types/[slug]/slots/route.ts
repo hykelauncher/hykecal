@@ -3,6 +3,7 @@ import { listOverrides, listWeeklyRules } from "@/lib/availability-admin";
 import { corsJson, corsPreflight } from "@/lib/cors";
 import { getEventTypeBySlug } from "@/lib/event-types";
 import { loadBusyRanges } from "@/lib/bookings";
+import { getClientIp, ipSlotsCountExceeded } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
 
 const MAX_RANGE_DAYS = 31;
@@ -12,6 +13,10 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
+  if (await ipSlotsCountExceeded(getClientIp(request))) {
+    return corsJson({ error: "Too many requests. Try again shortly." }, { status: 429 });
+  }
+
   const { slug } = await params;
   const { searchParams } = new URL(request.url);
   const fromRaw = searchParams.get("from");

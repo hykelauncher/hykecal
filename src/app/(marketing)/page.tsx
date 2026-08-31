@@ -53,7 +53,7 @@ export default function HomePage() {
   return (
     <main>
       <section className="mx-auto max-w-4xl px-6 pt-16 pb-20 text-center">
-        <Badge tone="accent">Self-hosted · MIT licensed</Badge>
+        <Badge tone="accent">Open source · self-hosted today</Badge>
         <h1 className="mt-5 font-display text-4xl font-extrabold leading-tight sm:text-5xl">
           Your own scheduling tool,
           <br />
@@ -61,8 +61,8 @@ export default function HomePage() {
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
           HykeCal is a real Calendly/Cal.com alternative you deploy and own outright — your
-          database, your domain, your data. No signup funnel, because there&apos;s nothing to
-          sign up for but your own instance.
+          database, your domain, your data. Free and open source today, with commercial and
+          hosted options on the roadmap.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <a

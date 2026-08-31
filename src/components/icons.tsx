@@ -126,6 +126,15 @@ export function IconLogOut(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function IconSparkles(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg {...base(props)}>
+      <path d="M11 3v4M11 15v4M4 11h4M15 11h4" />
+      <path d="M11 3c0 3-2.5 5.5-5.5 5.5C8.5 8.5 11 11 11 14c0-3 2.5-5.5 5.5-5.5C13.5 8.5 11 6 11 3Z" />
+    </svg>
+  );
+}
+
 export function IconMenu(props: SVGProps<SVGSVGElement>) {
   return (
     <svg {...base(props)}>
